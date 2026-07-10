@@ -3,65 +3,55 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-# ==========================================
-# Task 1: Data Acquisition
-# ==========================================
+#1
 print("--- Task 1: Basic Inspection ---")
 df = pd.read_csv('loan_approval_dataset.csv')
-df_original = df.copy() # Saving a raw copy specifically for Task 9a calculations later
+df_org = df.copy() # Saving a copy specifically for Task 9a calculations later
 
 print("First 5 rows:\n", df.head())
 print("\nData Types:\n", df.dtypes)
 print("\nDataFrame Shape:", df.shape)
 
-# ==========================================
-# Task 2: Null Value Analysis
-# ==========================================
+#2
 print("\n--- Task 2: Null Value Analysis ---")
 null_counts = df.isnull().sum()
-null_percentages = (null_counts / df.shape[0]) * 100
-print("Null Percentages:\n", null_percentages)
+null_percent = (null_counts / df.shape[0]) * 100
+print("Null Percentages:\n", null_percent)
 
-columns_over_20 = null_percentages[null_percentages > 20].index.tolist()
+columns_over_20 = null_percent[null_percent > 20].index.tolist()
 print("\nColumns exceeding 20% null rate:", columns_over_20)
 
-# Fill numeric columns below 20% nulls with median
-numeric_cols_raw = df.select_dtypes(include=[np.number]).columns
-for col in numeric_cols_raw:
-    if null_percentages[col] <= 20:
+# Fill number columns below 20% nulls with median
+number_column = df.select_dtypes(include=[np.number]).columns
+for col in number_column:
+    if null_percent[col] <= 20:
         df[col] = df[col].fillna(df[col].median())
 
-# ==========================================
-# Task 3: Duplicate Detection and Removal
-# ==========================================
+#3
 print("\n--- Task 3: Duplicate Detection ---")
-duplicate_count = df.duplicated().sum()
-print(f"Number of duplicate rows found: {duplicate_count}")
+duplicates = df.duplicated().sum()
+print(f"Number of duplicate rows found: {duplicates}")
 df = df.drop_duplicates()
 print(f"Shape after duplicate removal: {df.shape}")
 
-# ==========================================
-# Task 4: Data Type Correction
-# ==========================================
+#4
 print("\n--- Task 4: Data Type Correction ---")
-memory_before = df.memory_usage(deep=True).sum()
+memory_b4 = df.memory_usage(deep=True).sum()
 
 # Convert object/string column to category
 # Automatically finding a categorical column (like employment_type)
-cat_cols = df.select_dtypes(include=['object']).columns
-if len(cat_cols) > 0:
-    cat_col = cat_cols[0]
+text_cols = df.select_dtypes(include=['object']).columns
+if len(text_cols) > 0:
+    cat_col = text_cols[0]
     df[cat_col] = df[cat_col].astype('category')
 else:
     cat_col = None # Fallback if no string columns exist
 
-memory_after = df.memory_usage(deep=True).sum()
-print(f"Memory usage before conversion: {memory_before} bytes")
-print(f"Memory usage after conversion:  {memory_after} bytes")
+memory_aft = df.memory_usage(deep=True).sum()
+print(f"Memory usage before conversion: {memory_b4} bytes")
+print(f"Memory usage after conversion:  {memory_aft} bytes")
 
-# ==========================================
-# Task 5: Descriptive Statistics & Skewness
-# ==========================================
+#5 
 print("\n--- Task 5: Descriptive Statistics ---")
 numeric_cols = df.select_dtypes(include=[np.number]).columns
 print(df[numeric_cols].describe())
@@ -70,23 +60,19 @@ skewness = df[numeric_cols].skew()
 highest_skew_col = skewness.abs().idxmax()
 print(f"\nColumn with highest absolute skewness: {highest_skew_col} (Skew: {skewness[highest_skew_col]:.4f})")
 
-# ==========================================
-# Task 6: Outlier Detection with IQR
-# ==========================================
+#6 
 print("\n--- Task 6: Outlier Detection (IQR) ---")
-cols_for_iqr = numeric_cols[:2] if len(numeric_cols) >= 2 else numeric_cols
-for col in cols_for_iqr:
+cols_iqr = numeric_cols[:2] if len(numeric_cols) >= 2 else numeric_cols
+for col in cols_iqr:
     Q1 = df[col].quantile(0.25)
     Q3 = df[col].quantile(0.75)
     IQR = Q3 - Q1
     lower_bound = Q1 - 1.5 * IQR
     upper_bound = Q3 + 1.5 * IQR
-    outliers_count = ((df[col] < lower_bound) | (df[col] > upper_bound)).sum()
-    print(f"{col}: {outliers_count} rows fall outside bounds")
+    Total_outliers = ((df[col] < lower_bound) | (df[col] > upper_bound)).sum()
+    print(f"{col}: {Total_outliers} rows fall outside bounds")
 
-# ==========================================
-# Task 7: Visualizations
-# ==========================================
+#7
 print("\n--- Task 7: Generating Visualizations (Check your folder for images) ---")
 
 # 1. Line plot
@@ -109,7 +95,7 @@ if cat_col:
     plt.savefig('2_bar_chart.png', bbox_inches='tight')
     plt.close()
 
-# 3. Histogram of most skewed column
+# 3. Histogram
 plt.figure(figsize=(8, 5))
 sns.histplot(df[highest_skew_col], bins=20, kde=True)
 plt.title(f"Histogram of {highest_skew_col}")
@@ -139,9 +125,7 @@ if cat_col:
     plt.savefig('5_box_plot.png', bbox_inches='tight')
     plt.close()
 
-# ==========================================
-# Task 8: Correlation Heat Map
-# ==========================================
+#8
 print("\n--- Task 8: Correlation Heat Map ---")
 plt.figure(figsize=(10, 8))
 pearson_corr = df[numeric_cols].corr()
@@ -150,17 +134,15 @@ plt.title("Pearson Correlation Heatmap")
 plt.savefig('6_correlation_heatmap.png', bbox_inches='tight')
 plt.close()
 
-# ==========================================
-# Task 9a: Imputation Strategy Comparison
-# ==========================================
+#9a
 print("\n--- Task 9a: Imputation Strategy Comparison ---")
-# Get top 2 highest absolute skewness columns
+# Get top 2 highest skewness columns (In absolute value)
 top_2_skewed = skewness.abs().sort_values(ascending=False).index[:2]
 
-# Compute mean and median BEFORE imputation (using our original raw copy)
+# Compute mean and median (using our original copy)
 for col in top_2_skewed:
-    raw_mean = df_original[col].mean()
-    raw_median = df_original[col].median()
+    raw_mean = df_org[col].mean()
+    raw_median = df_org[col].median()
     print(f"{col} (Pre-Imputation) - Mean: {raw_mean:.2f} | Median: {raw_median:.2f}")
 
 # Re-apply median imputation specifically for these two columns to ensure compliance
@@ -171,14 +153,13 @@ for col in top_2_skewed:
 print("\nNulls remaining in top 2 skewed columns after imputation:")
 print(df[top_2_skewed].isnull().sum())
 
-# ==========================================
-# Task 9b: Spearman Rank Correlation
-# ==========================================
+#9b
 print("\n--- Task 9b: Spearman Rank Correlation ---")
 spearman_corr = df[numeric_cols].corr(method='spearman')
 
 # Compute absolute difference
 diff_matrix = (spearman_corr - pearson_corr).abs()
+
 # Extract upper triangle to avoid self-correlations and duplicates
 upper_tri = diff_matrix.where(np.triu(np.ones(diff_matrix.shape), k=1).astype(bool))
 top_3_diffs = upper_tri.unstack().dropna().sort_values(ascending=False).head(3)
@@ -186,18 +167,14 @@ top_3_diffs = upper_tri.unstack().dropna().sort_values(ascending=False).head(3)
 print("Top 3 Column Pairs with Largest |Spearman - Pearson| Difference:")
 print(top_3_diffs)
 
-# ==========================================
-# Task 9c: Grouped Aggregation
-# ==========================================
+#9c
 print("\n--- Task 9c: Grouped Aggregation ---")
 if cat_col:
     grouped_agg = df.groupby(cat_col)[numeric_cols[0]].agg(['mean', 'std', 'count'])
     print(f"Grouped Aggregation of {numeric_cols[0]} by {cat_col}:\n")
     print(grouped_agg)
 
-# ==========================================
-# Task 10: Save Cleaned Dataset
-# ==========================================
+#10
 print("\n--- Task 10: Saving Data ---")
 df.to_csv('cleaned_data.csv', index=False)
 print("Dataset successfully saved as 'cleaned_data.csv'")
