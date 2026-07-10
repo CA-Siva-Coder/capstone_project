@@ -123,9 +123,6 @@ def train_regression_models(X_train_scaled, X_test_scaled, y_train, y_test, feat
     print("\nLinear Regression coefficients:\n", coefficients.sort_values("Abs_Coefficient", ascending=False))
     print("\nTop 3 features by absolute coefficient:\n", top_coefficients)
 
-    regression_results.to_csv("part2_regression_results.csv", index=False)
-    coefficients.to_csv("part2_linear_coefficients.csv", index=False)
-
     return regression_results, coefficients, top_coefficients
 
 
@@ -227,8 +224,6 @@ def threshold_sensitivity(y_test, probabilities):
     plt.savefig("part2_threshold_tradeoff.png", bbox_inches="tight")
     plt.close()
 
-    threshold_results.to_csv("part2_threshold_results.csv", index=False)
-
     return threshold_results, best_threshold
 
 
@@ -308,7 +303,6 @@ def main():
 
     classification_comparison = pd.DataFrame([baseline_metrics, regularized_metrics])
     print("\nLogistic regression regularization comparison:\n", classification_comparison)
-    classification_comparison.to_csv("part2_classification_comparison.csv", index=False)
 
     bootstrap_auc_difference(y_clf_test, baseline_probabilities, regularized_probabilities)
 
