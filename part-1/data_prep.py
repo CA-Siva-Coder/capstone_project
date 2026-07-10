@@ -337,5 +337,4 @@ def main():
     save_cleaned_data(df)
 
 
-if __name__ == "__main__":
-    main()
+main()
